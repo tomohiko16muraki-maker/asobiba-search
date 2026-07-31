@@ -35,8 +35,6 @@
   .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
   .btn.accent{background:var(--accent);color:#fff}
   .btn:active{transform:translateY(1px)}
-  .kids{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
-  .kid-chip{background:var(--brand-soft);color:var(--brand);border-radius:999px;padding:5px 11px;font-weight:700}
   .filters{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
   .chip{font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);
     background:#fff;color:var(--sub);cursor:pointer;font-weight:600}
@@ -83,7 +81,15 @@
   .card h3{margin:2px 0 4px;font-size:16px}
   .card .where{font-size:12.5px;color:var(--sub)}
   .card .desc{font-size:13.5px;margin:8px 0}
-  .card .when{font-size:12.5px;color:var(--brand);font-weight:700}
+  .card .when{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13.5px;color:var(--brand);
+    font-weight:800;background:var(--brand-soft);border-radius:9px;padding:7px 10px;margin:8px 0 2px}
+  .card .when.anyday{color:var(--sub);background:#f1f3f7;font-weight:700}
+  .card .when.is-past{color:#9aa3af;background:#f1f3f7}
+  .card.past{opacity:.6}
+  .st{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px}
+  .st.now{background:var(--accent);color:#fff}
+  .st.soon{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+  .st.past{background:#dfe3ea;color:#6b7280}
   .card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
   .card-actions a{font-size:12.5px;color:var(--sub);text-decoration:none}
   .checkbtn{margin-left:auto;font-size:12.5px;font-weight:800;border:1px solid var(--brand);
@@ -102,11 +108,14 @@
   .dlg h2{margin:0 0 14px;font-size:17px}
   .frow{margin-bottom:14px}
   .frow label{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:5px}
-  .frow .inline{display:flex;gap:8px;align-items:center}
+  .frow .inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .frow input,.frow select{max-width:100%}
   .kidrow{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;position:relative}
   .kidrow .rm{position:absolute;top:8px;right:10px;color:#c0392b;background:none;border:none;cursor:pointer;font-size:12px}
   .dlg-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
   .hint{font-size:12.5px;color:var(--sub);margin:0 0 12px}
+  .agechip{background:var(--brand-soft);color:var(--brand);border-radius:999px;
+    padding:5px 11px;font-size:12.5px;font-weight:800;white-space:nowrap}
   .calitem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;
     padding:11px 12px;margin-bottom:8px;text-decoration:none;color:var(--ink)}
   .calitem .ci-t{font-size:14px;font-weight:700}
@@ -134,8 +143,6 @@
     <button class="btn ghost" id="refresh" title="最新の情報に更新">🔄 更新</button>
     <span class="updated" id="updated"></span>
   </div>
-
-  <div class="kids" id="kidChips"></div>
 
   <div class="viewtabs" id="viewtabs">
     <button class="vt on" data-v="list">📋 リスト</button>
@@ -256,11 +263,6 @@ function fillPrefSelect(el, val){
   el.innerHTML = PREFS.map(p=>`<option${p===val?" selected":""}>${p}</option>`).join("");
 }
 
-function renderKidChips(){
-  const el = document.getElementById("kidChips");
-  el.innerHTML = settings.kids.map(k=>
-    `<span class="kid-chip">${k.name}・${ageLabel(k)}（${k.birthMonth}月生まれ）</span>`).join("");
-}
 
 function typeInfo(t){
   if (t==="event") return {cls:"t-event", label:"🎪 イベント"};
@@ -292,6 +294,59 @@ function gcalLink(item){
 
 function itemId(item){ return item.id || (item.title+"|"+(item.place||"")); }
 
+// 日付を0時基準のDateに（無効なら null）
+function toDate(s){
+  if (!s) return null;
+  const d = new Date(s+"T00:00:00");
+  return isNaN(d) ? null : d;
+}
+function midnight(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+
+// 「8月9日(日)」「8月1日(土) 〜 8日(土)」のような開催日テキスト
+function dateText(it){
+  const s = toDate(it.date);
+  if (!s) return it.dateLabel || "";
+  const f = d => `${d.getMonth()+1}月${d.getDate()}日(${WD[d.getDay()]})`;
+  const e = toDate(it.endDate);
+  if (e && e > s){
+    return e.getFullYear() === s.getFullYear() && e.getMonth() === s.getMonth()
+      ? `${f(s)} 〜 ${e.getDate()}日(${WD[e.getDay()]})`   // 同じ月内
+      : `${f(s)} 〜 ${f(e)}`;
+  }
+  return f(s);
+}
+
+// 開催状況（今日・開催中・あと◯日・終了）
+function statusOf(it){
+  const s = toDate(it.date);
+  if (!s) return null;
+  const today = midnight(new Date());
+  const e = toDate(it.endDate) || s;
+  const days = Math.round((s - today) / 86400000);
+  if (e < today) return { cls:"past", label:"終了" };
+  if (days <= 0)  return { cls:"now",  label: e > today ? "開催中" : "今日" };
+  if (days === 1) return { cls:"now",  label:"明日" };
+  if (days <= 14) return { cls:"soon", label:`あと${days}日` };
+  return { cls:"soon", label:`${s.getMonth()+1}/${s.getDate()}` };
+}
+
+// 並び順：開催が近い順 → 日付なし → 終了
+function sortForList(items){
+  const today = midnight(new Date());
+  const rank = it=>{
+    const s = toDate(it.date);
+    if (!s) return 1;                                   // 日付なし
+    const e = toDate(it.endDate) || s;
+    return e < today ? 2 : 0;                           // 終了 : 開催予定
+  };
+  return items.slice().sort((a,b)=>{
+    const ra = rank(a), rb = rank(b);
+    if (ra !== rb) return ra - rb;
+    if (ra === 0) return toDate(a.date) - toDate(b.date);
+    return 0;
+  });
+}
+
 // 表示中の都道府県＋フィルタに合う項目
 function visibleItems(){
   const data = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.items) || [];
@@ -305,7 +360,12 @@ function cardHTML(it){
   const id = itemId(it);
   const on = selected.has(id);
   const ages = it.ageRange ? `<span class="src">対象: ${it.ageRange}</span>` : "";
-  return `<div class="card ${on?'sel':''}" data-id="${encodeURIComponent(id)}">
+  const st = statusOf(it);
+  const when = it.date
+    ? `<div class="when ${st&&st.cls==='past'?'is-past':''}">🗓 ${esc(dateText(it))}` +
+      (st?`<span class="st ${st.cls}">${st.label}</span>`:"") + `</div>`
+    : `<div class="when anyday">🗓 いつでも（通年）</div>`;
+  return `<div class="card ${on?'sel':''} ${st&&st.cls==='past'?'past':''}" data-id="${encodeURIComponent(id)}">
     <div class="card-top">
       <div>
         <span class="tag ${ti.cls}">${ti.label}</span>
@@ -313,8 +373,8 @@ function cardHTML(it){
         <div class="where">📍 ${esc(it.place||settings.pref)}</div>
       </div>
     </div>
+    ${when}
     <div class="desc">${esc(it.desc||"")}</div>
-    ${it.date?`<div class="when">🗓 ${esc(it.dateLabel||it.date)}</div>`:""}
     <div class="card-actions">
       ${it.url?`<a href="${esc(it.url)}" target="_blank" rel="noopener">🔗 詳細を見る</a>`:""}
       ${ages}
@@ -343,7 +403,7 @@ function render(){
     list.innerHTML = `<div class="empty">まだ ${settings.pref} の情報がありません。<br>「🔄 更新」で最新のリサーチを取得できます（月・金に自動更新）。</div>`;
     updateSelCount(); return;
   }
-  list.innerHTML = items.map(cardHTML).join("");
+  list.innerHTML = sortForList(items).map(cardHTML).join("");
   bindChecks(list);
   updateSelCount();
 }
@@ -476,7 +536,7 @@ document.getElementById("addAll").onclick = ()=>{
     <a class="calitem" href="${gcalLink(it)}" target="_blank" rel="noopener">
       <div>
         <div class="ci-t">${esc(it.title)}</div>
-        <div class="ci-s">${esc(it.dateLabel || it.place || "")}</div>
+        <div class="ci-s">${esc(it.date ? dateText(it) : (it.place || ""))}</div>
       </div>
       <span class="ci-go">追加 ›</span>
     </a>`).join("");
@@ -535,7 +595,7 @@ function renderKidsEdit(){
           <select data-k="birthMonth" data-i="${i}">
             ${Array.from({length:12},(_,m)=>`<option value="${m+1}"${k.birthMonth===m+1?" selected":""}>${m+1}月</option>`).join("")}
           </select>
-          <span class="src">→ 今 ${ageLabel(k)}</span>
+          <span class="agechip">現在 ${ageLabel(k)}</span>
         </div>
       </div>
     </div>`).join("");
@@ -559,13 +619,12 @@ document.getElementById("kidsSave").onclick = ()=>{
   settings.pref = document.getElementById("prefEdit").value;
   saveSettings(settings);
   fillPrefSelect(prefSel, settings.pref);
-  renderKidChips(); renderAll(); dlg.close();
+  renderAll(); dlg.close();
 };
 
 // ---- 初期化 ----
 function init(){
   fillPrefSelect(prefSel, settings.pref);
-  renderKidChips();
   const upd = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.updated) || "";
   document.getElementById("updated").textContent = upd ? "最終更新 "+upd : "";
 
