@@ -100,6 +100,7 @@ window.ASOBIBA_DATA = {
       desc: "こっぱーTOY・田舟の笛・朴ノ木のスプーン作り・木型を使ったベンガラ染めなど。8/1〜8/8開催。0歳も館内で遊べる。",
       ageRange: "0歳〜（プログラムにより対象あり）",
       date: "2026-08-01",
+      endDate: "2026-08-08",
       dateLabel: "2026年8月1日(土)〜8日(土)",
       url: "https://mokuyukan.pref.gifu.lg.jp/"
     },

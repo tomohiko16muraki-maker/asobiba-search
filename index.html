@@ -42,6 +42,36 @@
     background:#fff;color:var(--sub);cursor:pointer;font-weight:600}
   .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
   .meta{font-size:12px;color:var(--sub);margin-bottom:10px}
+  /* 表示切替タブ */
+  .viewtabs{display:flex;gap:6px;background:#e9edf3;border-radius:12px;padding:4px;margin-bottom:12px}
+  .vt{flex:1;font:inherit;font-size:13.5px;font-weight:700;border:none;background:none;color:var(--sub);
+    border-radius:9px;padding:9px 0;cursor:pointer}
+  .vt.on{background:#fff;color:var(--ink);box-shadow:0 1px 4px rgba(31,41,55,.12)}
+  /* カレンダー */
+  .calnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .navbtn{font-size:18px;font-weight:800;padding:8px 16px;line-height:1}
+  .calmonth{flex:1;text-align:center;font-size:16px;font-weight:800}
+  .calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;background:var(--card);
+    border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--shadow)}
+  .cal-h{text-align:center;font-size:11px;font-weight:800;color:var(--sub);padding:2px 0 5px}
+  .cal-h.sun{color:#d9534f}
+  .cal-h.sat{color:#3a63c4}
+  .cal-d{aspect-ratio:1/1;border-radius:10px;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:3px;font-size:13.5px;border:1.5px solid transparent;color:var(--ink)}
+  .cal-d.pad{visibility:hidden}
+  .cal-d.has{background:var(--brand-soft);font-weight:800;cursor:pointer}
+  .cal-d.today{border-color:var(--brand);font-weight:800}
+  .cal-d.on{background:var(--brand);color:#fff}
+  .dots{display:flex;gap:3px;height:6px}
+  .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+  .dot.event{background:var(--accent)}
+  .dot.exp{background:#3a63c4}
+  .cal-d.on .dot{background:#fff}
+  .callegend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11.5px;
+    color:var(--sub);margin:10px 2px 4px}
+  .callegend span{display:flex;align-items:center;gap:4px}
+  .daytitle{font-size:14.5px;font-weight:800;margin:18px 0 10px;padding-left:2px}
+  .daytitle .sub{font-weight:600;color:var(--sub);font-size:12px;margin-left:6px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;
     margin-bottom:12px;box-shadow:var(--shadow);position:relative;transition:.15s}
   .card.sel{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
@@ -107,6 +137,11 @@
 
   <div class="kids" id="kidChips"></div>
 
+  <div class="viewtabs" id="viewtabs">
+    <button class="vt on" data-v="list">📋 リスト</button>
+    <button class="vt" data-v="cal">🗓 カレンダー</button>
+  </div>
+
   <div class="filters" id="filters">
     <span class="chip on" data-f="all">すべて</span>
     <span class="chip" data-f="play">🏞 遊び場</span>
@@ -116,6 +151,22 @@
 
   <div class="meta" id="meta"></div>
   <div id="list"></div>
+
+  <div id="calView" hidden>
+    <div class="calnav">
+      <button class="btn ghost navbtn" id="prevM" aria-label="前の月">‹</button>
+      <div class="calmonth" id="calMonth"></div>
+      <button class="btn ghost navbtn" id="nextM" aria-label="次の月">›</button>
+    </div>
+    <div class="calgrid" id="calGrid"></div>
+    <div class="callegend">
+      <span><i class="dot event"></i>イベント</span>
+      <span><i class="dot exp"></i>体験</span>
+      <span class="src">日付をタップすると、その日の予定が見られます</span>
+    </div>
+    <div id="dayDetail"></div>
+    <div id="anytime"></div>
+  </div>
 
   <div class="selbar">
     <div>選択中 <b id="selCount">0</b> 件</div>
@@ -166,6 +217,7 @@ const DEFAULT_SETTINGS = {
 
 const LS = "asobiba_settings_v1";
 const LS_SEL = "asobiba_selected_v1";
+const LS_VIEW = "asobiba_view_v1";
 
 function loadSettings(){
   try { return {...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LS)||"{}")}; }
@@ -198,6 +250,7 @@ function ageLabel(kid){
 
 // ---- 描画 ----
 let curFilter = "all";
+let curView = localStorage.getItem(LS_VIEW) || "list";
 
 function fillPrefSelect(el, val){
   el.innerHTML = PREFS.map(p=>`<option${p===val?" selected":""}>${p}</option>`).join("");
@@ -239,57 +292,177 @@ function gcalLink(item){
 
 function itemId(item){ return item.id || (item.title+"|"+(item.place||"")); }
 
-function render(){
+// 表示中の都道府県＋フィルタに合う項目
+function visibleItems(){
   const data = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.items) || [];
-  const pref = settings.pref;
-  // 現在の都道府県のもの
-  let items = data.filter(it => !it.pref || it.pref === pref);
+  let items = data.filter(it => !it.pref || it.pref === settings.pref);
   if (curFilter !== "all") items = items.filter(it => (it.type||"play") === curFilter);
+  return items;
+}
 
-  document.getElementById("meta").textContent =
-    `${pref}：${items.length}件`;
-
-  const list = document.getElementById("list");
-  if (!items.length){
-    list.innerHTML = `<div class="empty">まだ ${pref} の情報がありません。<br>「🔄 更新」で最新のリサーチを取得できます（月・金に自動更新）。</div>`;
-    updateSelCount(); return;
-  }
-
-  list.innerHTML = items.map(it=>{
-    const ti = typeInfo(it.type);
-    const id = itemId(it);
-    const on = selected.has(id);
-    const ages = it.ageRange ? `<span class="src">対象: ${it.ageRange}</span>` : "";
-    return `<div class="card ${on?'sel':''}" data-id="${encodeURIComponent(id)}">
-      <div class="card-top">
-        <div>
-          <span class="tag ${ti.cls}">${ti.label}</span>
-          <h3>${esc(it.title)}</h3>
-          <div class="where">📍 ${esc(it.place||pref)}</div>
-        </div>
+function cardHTML(it){
+  const ti = typeInfo(it.type);
+  const id = itemId(it);
+  const on = selected.has(id);
+  const ages = it.ageRange ? `<span class="src">対象: ${it.ageRange}</span>` : "";
+  return `<div class="card ${on?'sel':''}" data-id="${encodeURIComponent(id)}">
+    <div class="card-top">
+      <div>
+        <span class="tag ${ti.cls}">${ti.label}</span>
+        <h3>${esc(it.title)}</h3>
+        <div class="where">📍 ${esc(it.place||settings.pref)}</div>
       </div>
-      <div class="desc">${esc(it.desc||"")}</div>
-      ${it.date?`<div class="when">🗓 ${esc(it.dateLabel||it.date)}</div>`:""}
-      <div class="card-actions">
-        ${it.url?`<a href="${esc(it.url)}" target="_blank" rel="noopener">🔗 詳細を見る</a>`:""}
-        ${ages}
-        <a class="cal" href="${gcalLink(it)}" target="_blank" rel="noopener">📅 単体で追加</a>
-        <button class="checkbtn ${on?'on':''}" data-check="${encodeURIComponent(id)}">${on?'✓ 選択中':'選択'}</button>
-      </div>
-    </div>`;
-  }).join("");
+    </div>
+    <div class="desc">${esc(it.desc||"")}</div>
+    ${it.date?`<div class="when">🗓 ${esc(it.dateLabel||it.date)}</div>`:""}
+    <div class="card-actions">
+      ${it.url?`<a href="${esc(it.url)}" target="_blank" rel="noopener">🔗 詳細を見る</a>`:""}
+      ${ages}
+      <a class="cal" href="${gcalLink(it)}" target="_blank" rel="noopener">📅 単体で追加</a>
+      <button class="checkbtn ${on?'on':''}" data-check="${encodeURIComponent(id)}">${on?'✓ 選択中':'選択'}</button>
+    </div>
+  </div>`;
+}
 
-  list.querySelectorAll("[data-check]").forEach(b=>{
+function bindChecks(root){
+  root.querySelectorAll("[data-check]").forEach(b=>{
     b.onclick = ()=>{
       const id = decodeURIComponent(b.dataset.check);
       if (selected.has(id)) selected.delete(id); else selected.add(id);
-      saveSel(); render();
+      saveSel(); renderAll();
     };
   });
+}
+
+function render(){
+  const items = visibleItems();
+  document.getElementById("meta").textContent = `${settings.pref}：${items.length}件`;
+
+  const list = document.getElementById("list");
+  if (!items.length){
+    list.innerHTML = `<div class="empty">まだ ${settings.pref} の情報がありません。<br>「🔄 更新」で最新のリサーチを取得できます（月・金に自動更新）。</div>`;
+    updateSelCount(); return;
+  }
+  list.innerHTML = items.map(cardHTML).join("");
+  bindChecks(list);
   updateSelCount();
 }
 
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+// ---- カレンダー表示 ----
+const WD = ["日","月","火","水","木","金","土"];
+let calY, calM;            // 表示中の年・月（0-11）
+let selDate = null;        // 選択中の日付 YYYY-MM-DD
+
+function ymd(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+
+// 開催日の配列（endDate があれば期間を展開）
+function datesOf(it){
+  if (!it.date) return [];
+  const s = new Date(it.date+"T00:00:00");
+  if (isNaN(s)) return [];
+  let e = it.endDate ? new Date(it.endDate+"T00:00:00") : s;
+  if (isNaN(e) || e < s) e = s;
+  const out = [];
+  for (let d = new Date(s); d <= e && out.length < 90; d.setDate(d.getDate()+1)) out.push(ymd(d));
+  return out;
+}
+
+// 日付 → その日の項目
+function buildDateMap(){
+  const map = {};
+  visibleItems().forEach(it=>{
+    datesOf(it).forEach(ds=>{ (map[ds] = map[ds] || []).push(it); });
+  });
+  return map;
+}
+
+function renderCalendar(){
+  const map = buildDateMap();
+  const todayStr = ymd(new Date());
+  const first = new Date(calY, calM, 1);
+  const daysInMonth = new Date(calY, calM+1, 0).getDate();
+  const lead = first.getDay();
+
+  // 今月に予定がいくつあるか
+  const monthCount = Object.keys(map).filter(d=>{
+    const [y,m] = d.split("-").map(Number);
+    return y === calY && m === calM+1;
+  }).length;
+
+  document.getElementById("calMonth").innerHTML =
+    `${calY}年${calM+1}月` +
+    (monthCount ? ` <span class="src">（${monthCount}日に予定）</span>` : ` <span class="src">（予定なし）</span>`);
+
+  let html = WD.map((w,i)=>
+    `<div class="cal-h ${i===0?'sun':''}${i===6?'sat':''}">${w}</div>`).join("");
+
+  for (let i=0; i<lead; i++) html += `<div class="cal-d pad"></div>`;
+
+  for (let day=1; day<=daysInMonth; day++){
+    const ds = `${calY}-${String(calM+1).padStart(2,"0")}-${String(day).padStart(2,"0")}`;
+    const its = map[ds] || [];
+    const types = [...new Set(its.map(it=>it.type||"play"))];
+    const dots = types.map(t=>`<i class="dot ${t}"></i>`).join("");
+    const cls = ["cal-d"];
+    if (its.length) cls.push("has");
+    if (ds === todayStr) cls.push("today");
+    if (ds === selDate) cls.push("on");
+    html += `<div class="${cls.join(" ")}" ${its.length?`data-day="${ds}"`:""}>
+      <span>${day}</span><span class="dots">${dots}</span></div>`;
+  }
+  document.getElementById("calGrid").innerHTML = html;
+
+  document.querySelectorAll("[data-day]").forEach(el=>{
+    el.onclick = ()=>{
+      selDate = (selDate === el.dataset.day) ? null : el.dataset.day;
+      renderCalendar();
+    };
+  });
+
+  // 選択した日の予定
+  const detail = document.getElementById("dayDetail");
+  if (selDate && map[selDate]){
+    const d = new Date(selDate+"T00:00:00");
+    detail.innerHTML =
+      `<div class="daytitle">🗓 ${d.getMonth()+1}月${d.getDate()}日(${WD[d.getDay()]})` +
+      `<span class="sub">${map[selDate].length}件</span></div>` +
+      map[selDate].map(cardHTML).join("");
+    bindChecks(detail);
+  } else {
+    detail.innerHTML = "";
+  }
+
+  // 日付のない遊び場
+  const anytime = document.getElementById("anytime");
+  const undated = visibleItems().filter(it=>!it.date);
+  if (undated.length){
+    anytime.innerHTML =
+      `<div class="daytitle">📍 いつでも行ける遊び場<span class="sub">${undated.length}件</span></div>` +
+      undated.map(cardHTML).join("");
+    bindChecks(anytime);
+  } else {
+    anytime.innerHTML = "";
+  }
+  updateSelCount();
+}
+
+function renderAll(){
+  if (curView === "cal") renderCalendar(); else render();
+}
+
+function setView(v){
+  curView = v;
+  localStorage.setItem(LS_VIEW, v);
+  document.querySelectorAll(".vt").forEach(b=> b.classList.toggle("on", b.dataset.v === v));
+  document.getElementById("list").hidden = (v === "cal");
+  document.getElementById("meta").hidden = (v === "cal");
+  document.getElementById("calView").hidden = (v !== "cal");
+  renderAll();
+}
 
 function updateSelCount(){ document.getElementById("selCount").textContent = selected.size; }
 
@@ -321,12 +494,26 @@ document.getElementById("calClose").onclick = ()=> calDlg.close();
 document.getElementById("filters").onclick = (e)=>{
   const chip = e.target.closest(".chip"); if(!chip) return;
   document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));
-  chip.classList.add("on"); curFilter = chip.dataset.f; render();
+  chip.classList.add("on"); curFilter = chip.dataset.f; renderAll();
+};
+
+// 表示切替（リスト / カレンダー）
+document.getElementById("viewtabs").onclick = (e)=>{
+  const b = e.target.closest(".vt"); if(!b) return;
+  setView(b.dataset.v);
+};
+
+// 月送り
+document.getElementById("prevM").onclick = ()=>{
+  calM--; if (calM < 0){ calM = 11; calY--; } selDate = null; renderCalendar();
+};
+document.getElementById("nextM").onclick = ()=>{
+  calM++; if (calM > 11){ calM = 0; calY++; } selDate = null; renderCalendar();
 };
 
 // 都道府県切替
 const prefSel = document.getElementById("pref");
-prefSel.onchange = ()=>{ settings.pref = prefSel.value; saveSettings(settings); render(); };
+prefSel.onchange = ()=>{ settings.pref = prefSel.value; saveSettings(settings); selDate = null; renderAll(); };
 
 // 更新ボタン
 document.getElementById("refresh").onclick = ()=>{
@@ -372,7 +559,7 @@ document.getElementById("kidsSave").onclick = ()=>{
   settings.pref = document.getElementById("prefEdit").value;
   saveSettings(settings);
   fillPrefSelect(prefSel, settings.pref);
-  renderKidChips(); render(); dlg.close();
+  renderKidChips(); renderAll(); dlg.close();
 };
 
 // ---- 初期化 ----
@@ -381,7 +568,21 @@ function init(){
   renderKidChips();
   const upd = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.updated) || "";
   document.getElementById("updated").textContent = upd ? "最終更新 "+upd : "";
-  render();
+
+  // カレンダーの初期表示月：今月。今月に予定がなければ、次に予定がある月へ。
+  const now = new Date();
+  calY = now.getFullYear(); calM = now.getMonth();
+  const map = buildDateMap();
+  const thisMonth = `${calY}-${String(calM+1).padStart(2,"0")}`;
+  const hasThisMonth = Object.keys(map).some(d=> d.startsWith(thisMonth));
+  if (!hasThisMonth){
+    const future = Object.keys(map).filter(d=> d >= ymd(now)).sort();
+    if (future.length){
+      const [y,m] = future[0].split("-").map(Number);
+      calY = y; calM = m-1;
+    }
+  }
+  setView(curView);
 }
 init();
 
