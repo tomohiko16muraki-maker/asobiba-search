@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>あそび場・イベント さがし</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#2e7d5b">
+<meta name="description" content="子どもの年齢に合わせて遊び場・イベント・体験をさがすアプリ">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="あそび場">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+<link rel="icon" href="./assets/icon-192.png">
+<style>
+  :root{
+    --bg:#f4f7fb; --card:#ffffff; --ink:#1f2937; --sub:#6b7280;
+    --brand:#2e7d5b; --brand-soft:#e4f3ec; --accent:#ef8f4b; --line:#e5e9f0;
+    --shadow:0 2px 10px rgba(31,41,55,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;-webkit-text-size-adjust:100%}
+  header{background:linear-gradient(135deg,#2e7d5b,#3fa878);color:#fff;
+    padding:calc(18px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 16px calc(16px + env(safe-area-inset-left))}
+  header h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.02em}
+  header p{margin:4px 0 0;font-size:12.5px;opacity:.9}
+  .wrap{max-width:760px;margin:0 auto;padding:16px}
+  .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  select,input[type=text],input[type=number]{font:inherit;padding:9px 11px;border:1px solid var(--line);
+    border-radius:10px;background:#fff;color:var(--ink)}
+  .btn{font:inherit;font-weight:700;border:none;border-radius:10px;padding:10px 14px;cursor:pointer}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn.accent{background:var(--accent);color:#fff}
+  .btn:active{transform:translateY(1px)}
+  .kids{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+  .kid-chip{background:var(--brand-soft);color:var(--brand);border-radius:999px;padding:5px 11px;font-weight:700}
+  .filters{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+  .chip{font-size:12.5px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);
+    background:#fff;color:var(--sub);cursor:pointer;font-weight:600}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .meta{font-size:12px;color:var(--sub);margin-bottom:10px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;
+    margin-bottom:12px;box-shadow:var(--shadow);position:relative;transition:.15s}
+  .card.sel{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+  .card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .tag{display:inline-block;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;margin-bottom:6px}
+  .t-play{background:#e4f3ec;color:#2e7d5b}
+  .t-event{background:#fdeede;color:#d9772e}
+  .t-exp{background:#e7edfb;color:#3a63c4}
+  .card h3{margin:2px 0 4px;font-size:16px}
+  .card .where{font-size:12.5px;color:var(--sub)}
+  .card .desc{font-size:13.5px;margin:8px 0}
+  .card .when{font-size:12.5px;color:var(--brand);font-weight:700}
+  .card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .card-actions a{font-size:12.5px;color:var(--sub);text-decoration:none}
+  .checkbtn{margin-left:auto;font-size:12.5px;font-weight:800;border:1px solid var(--brand);
+    background:#fff;color:var(--brand);border-radius:8px;padding:7px 12px;cursor:pointer}
+  .checkbtn.on{background:var(--brand);color:#fff}
+  .cal{font-size:12.5px;font-weight:700;color:var(--accent);text-decoration:none;
+    border:1px solid var(--accent);border-radius:8px;padding:6px 10px}
+  .empty{text-align:center;color:var(--sub);padding:40px 10px;font-size:14px}
+  .selbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;
+    margin:0 -16px;box-shadow:0 -2px 10px rgba(0,0,0,.05)}
+  .selbar b{color:var(--brand)}
+  dialog{border:none;border-radius:16px;padding:0;max-width:440px;width:92%;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(0,0,0,.4)}
+  .dlg{padding:20px}
+  .dlg h2{margin:0 0 14px;font-size:17px}
+  .frow{margin-bottom:14px}
+  .frow label{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:5px}
+  .frow .inline{display:flex;gap:8px;align-items:center}
+  .kidrow{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;position:relative}
+  .kidrow .rm{position:absolute;top:8px;right:10px;color:#c0392b;background:none;border:none;cursor:pointer;font-size:12px}
+  .dlg-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+  .hint{font-size:12.5px;color:var(--sub);margin:0 0 12px}
+  .calitem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;
+    padding:11px 12px;margin-bottom:8px;text-decoration:none;color:var(--ink)}
+  .calitem .ci-t{font-size:14px;font-weight:700}
+  .calitem .ci-s{font-size:11.5px;color:var(--sub)}
+  .calitem .ci-go{margin-left:auto;font-size:12.5px;font-weight:800;color:var(--accent);white-space:nowrap}
+  .calitem.done{background:var(--brand-soft);border-color:var(--brand)}
+  .calitem.done .ci-go{color:var(--brand)}
+  /* iPhone: タップ領域とハイライト */
+  button,.chip,.calitem,.cal{-webkit-tap-highlight-color:transparent}
+  .checkbtn,.cal,.btn{min-height:40px}
+  .updated{font-size:11.5px;color:var(--sub)}
+  .src{font-size:11px;color:#9aa3af}
+</style>
+</head>
+<body>
+<header>
+  <h1>🧭 あそび場・イベント さがし</h1>
+  <p>遊び場・イベント・体験を、子どもの年齢に合わせて</p>
+</header>
+
+<div class="wrap">
+  <div class="bar">
+    <select id="pref"></select>
+    <button class="btn ghost" id="editKids">👶 子ども設定</button>
+    <button class="btn ghost" id="refresh" title="最新の情報に更新">🔄 更新</button>
+    <span class="updated" id="updated"></span>
+  </div>
+
+  <div class="kids" id="kidChips"></div>
+
+  <div class="filters" id="filters">
+    <span class="chip on" data-f="all">すべて</span>
+    <span class="chip" data-f="play">🏞 遊び場</span>
+    <span class="chip" data-f="event">🎪 イベント</span>
+    <span class="chip" data-f="exp">🎨 体験</span>
+  </div>
+
+  <div class="meta" id="meta"></div>
+  <div id="list"></div>
+
+  <div class="selbar">
+    <div>選択中 <b id="selCount">0</b> 件</div>
+    <button class="btn accent" id="addAll" style="margin-left:auto">📅 選択をカレンダーに追加</button>
+  </div>
+</div>
+
+<!-- 子ども設定ダイアログ -->
+<dialog id="kidsDlg">
+  <div class="dlg">
+    <h2>👶 子どもの設定</h2>
+    <div class="frow">
+      <label>都道府県（初期値）</label>
+      <select id="prefEdit"></select>
+    </div>
+    <div id="kidsEdit"></div>
+    <button class="btn ghost" id="addKid" style="width:100%;margin-bottom:14px">＋ 子どもを追加</button>
+    <div class="dlg-foot">
+      <button class="btn ghost" id="kidsCancel">キャンセル</button>
+      <button class="btn primary" id="kidsSave">保存</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- カレンダー追加ダイアログ -->
+<dialog id="calDlg">
+  <div class="dlg">
+    <h2>📅 カレンダーに追加</h2>
+    <p class="hint">1件ずつタップして追加してください。<br>Googleカレンダーの登録画面が開きます。</p>
+    <div id="calList"></div>
+    <div class="dlg-foot">
+      <button class="btn ghost" id="calClose">閉じる</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="data.js"></script>
+<script>
+const PREFS = ["北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県","茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県","新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県","静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県","奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県","徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県","熊本県","大分県","宮崎県","鹿児島県","沖縄県"];
+
+const DEFAULT_SETTINGS = {
+  pref: "岐阜県",
+  kids: [
+    { name:"上の子", birthYear:2021, birthMonth:9 },
+    { name:"下の子", birthYear:2025, birthMonth:8 }
+  ]
+};
+
+const LS = "asobiba_settings_v1";
+const LS_SEL = "asobiba_selected_v1";
+
+function loadSettings(){
+  try { return {...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(LS)||"{}")}; }
+  catch(e){ return {...DEFAULT_SETTINGS}; }
+}
+function saveSettings(s){ localStorage.setItem(LS, JSON.stringify(s)); }
+let settings = loadSettings();
+
+let selected = new Set(JSON.parse(localStorage.getItem(LS_SEL)||"[]"));
+function saveSel(){ localStorage.setItem(LS_SEL, JSON.stringify([...selected])); }
+
+// 年齢を誕生年月から自動計算（今日基準）
+function ageOf(kid){
+  const now = new Date();
+  let a = now.getFullYear() - kid.birthYear;
+  const m = (now.getMonth()+1) - kid.birthMonth;
+  if (m < 0) a--;
+  return a;
+}
+function ageLabel(kid){
+  const a = ageOf(kid);
+  if (a <= 0){
+    const now = new Date();
+    let months = (now.getFullYear()-kid.birthYear)*12 + (now.getMonth()+1 - kid.birthMonth);
+    if (months < 0) months = 0;
+    return months + "ヶ月";
+  }
+  return a + "歳";
+}
+
+// ---- 描画 ----
+let curFilter = "all";
+
+function fillPrefSelect(el, val){
+  el.innerHTML = PREFS.map(p=>`<option${p===val?" selected":""}>${p}</option>`).join("");
+}
+
+function renderKidChips(){
+  const el = document.getElementById("kidChips");
+  el.innerHTML = settings.kids.map(k=>
+    `<span class="kid-chip">${k.name}・${ageLabel(k)}（${k.birthMonth}月生まれ）</span>`).join("");
+}
+
+function typeInfo(t){
+  if (t==="event") return {cls:"t-event", label:"🎪 イベント"};
+  if (t==="exp")   return {cls:"t-exp",   label:"🎨 体験"};
+  return {cls:"t-play", label:"🏞 遊び場"};
+}
+
+// Googleカレンダー追加リンク生成
+function gcalLink(item){
+  const base = "https://calendar.google.com/calendar/render?action=TEMPLATE";
+  let dates = "";
+  if (item.date){
+    const d = item.date.replace(/-/g,"");
+    // 終日イベント。終了日は翌日（Googleの仕様）
+    const end = new Date(item.date+"T00:00:00");
+    end.setDate(end.getDate()+1);
+    const ed = `${end.getFullYear()}${String(end.getMonth()+1).padStart(2,"0")}${String(end.getDate()).padStart(2,"0")}`;
+    dates = `&dates=${d}/${ed}`;
+  }
+  const details = [item.desc, item.url?("詳細: "+item.url):""].filter(Boolean).join("\n\n");
+  const params = [
+    "text="+encodeURIComponent(item.title),
+    dates,
+    "details="+encodeURIComponent(details),
+    "location="+encodeURIComponent(item.place||"")
+  ].filter(Boolean).join("&");
+  return base+"&"+params;
+}
+
+function itemId(item){ return item.id || (item.title+"|"+(item.place||"")); }
+
+function render(){
+  const data = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.items) || [];
+  const pref = settings.pref;
+  // 現在の都道府県のもの
+  let items = data.filter(it => !it.pref || it.pref === pref);
+  if (curFilter !== "all") items = items.filter(it => (it.type||"play") === curFilter);
+
+  document.getElementById("meta").textContent =
+    `${pref}：${items.length}件`;
+
+  const list = document.getElementById("list");
+  if (!items.length){
+    list.innerHTML = `<div class="empty">まだ ${pref} の情報がありません。<br>「🔄 更新」で最新のリサーチを取得できます（月・金に自動更新）。</div>`;
+    updateSelCount(); return;
+  }
+
+  list.innerHTML = items.map(it=>{
+    const ti = typeInfo(it.type);
+    const id = itemId(it);
+    const on = selected.has(id);
+    const ages = it.ageRange ? `<span class="src">対象: ${it.ageRange}</span>` : "";
+    return `<div class="card ${on?'sel':''}" data-id="${encodeURIComponent(id)}">
+      <div class="card-top">
+        <div>
+          <span class="tag ${ti.cls}">${ti.label}</span>
+          <h3>${esc(it.title)}</h3>
+          <div class="where">📍 ${esc(it.place||pref)}</div>
+        </div>
+      </div>
+      <div class="desc">${esc(it.desc||"")}</div>
+      ${it.date?`<div class="when">🗓 ${esc(it.dateLabel||it.date)}</div>`:""}
+      <div class="card-actions">
+        ${it.url?`<a href="${esc(it.url)}" target="_blank" rel="noopener">🔗 詳細を見る</a>`:""}
+        ${ages}
+        <a class="cal" href="${gcalLink(it)}" target="_blank" rel="noopener">📅 単体で追加</a>
+        <button class="checkbtn ${on?'on':''}" data-check="${encodeURIComponent(id)}">${on?'✓ 選択中':'選択'}</button>
+      </div>
+    </div>`;
+  }).join("");
+
+  list.querySelectorAll("[data-check]").forEach(b=>{
+    b.onclick = ()=>{
+      const id = decodeURIComponent(b.dataset.check);
+      if (selected.has(id)) selected.delete(id); else selected.add(id);
+      saveSel(); render();
+    };
+  });
+  updateSelCount();
+}
+
+function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function updateSelCount(){ document.getElementById("selCount").textContent = selected.size; }
+
+// 選択をカレンダーに追加：1件ずつタップする方式（iOSのポップアップブロック対策）
+const calDlg = document.getElementById("calDlg");
+document.getElementById("addAll").onclick = ()=>{
+  const data = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.items) || [];
+  const chosen = data.filter(it => selected.has(itemId(it)));
+  if (!chosen.length){ alert("追加する項目を選択してください。"); return; }
+  document.getElementById("calList").innerHTML = chosen.map(it=>`
+    <a class="calitem" href="${gcalLink(it)}" target="_blank" rel="noopener">
+      <div>
+        <div class="ci-t">${esc(it.title)}</div>
+        <div class="ci-s">${esc(it.dateLabel || it.place || "")}</div>
+      </div>
+      <span class="ci-go">追加 ›</span>
+    </a>`).join("");
+  document.querySelectorAll(".calitem").forEach(a=>{
+    a.addEventListener("click", ()=>{
+      a.classList.add("done");
+      a.querySelector(".ci-go").textContent = "✓ 追加済";
+    });
+  });
+  calDlg.showModal();
+};
+document.getElementById("calClose").onclick = ()=> calDlg.close();
+
+// フィルタ
+document.getElementById("filters").onclick = (e)=>{
+  const chip = e.target.closest(".chip"); if(!chip) return;
+  document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));
+  chip.classList.add("on"); curFilter = chip.dataset.f; render();
+};
+
+// 都道府県切替
+const prefSel = document.getElementById("pref");
+prefSel.onchange = ()=>{ settings.pref = prefSel.value; saveSettings(settings); render(); };
+
+// 更新ボタン
+document.getElementById("refresh").onclick = ()=>{
+  alert("「更新」は月・金にスケジュールで自動実行されます。\n今すぐ最新を取得したい場合は、Claudeに「asobibaのリサーチ更新して」と伝えてください。");
+};
+
+// ---- 子ども設定ダイアログ ----
+const dlg = document.getElementById("kidsDlg");
+function renderKidsEdit(){
+  const wrap = document.getElementById("kidsEdit");
+  wrap.innerHTML = settings.kids.map((k,i)=>`
+    <div class="kidrow">
+      ${settings.kids.length>1?`<button class="rm" data-rm="${i}">削除</button>`:""}
+      <div class="frow"><label>ニックネーム</label>
+        <input type="text" data-k="name" data-i="${i}" value="${esc(k.name)}"></div>
+      <div class="frow"><label>生まれ年・月</label>
+        <div class="inline">
+          <input type="number" data-k="birthYear" data-i="${i}" value="${k.birthYear}" style="width:90px">年
+          <select data-k="birthMonth" data-i="${i}">
+            ${Array.from({length:12},(_,m)=>`<option value="${m+1}"${k.birthMonth===m+1?" selected":""}>${m+1}月</option>`).join("")}
+          </select>
+          <span class="src">→ 今 ${ageLabel(k)}</span>
+        </div>
+      </div>
+    </div>`).join("");
+  wrap.querySelectorAll("[data-rm]").forEach(b=> b.onclick=()=>{ settings.kids.splice(+b.dataset.rm,1); renderKidsEdit(); });
+  wrap.querySelectorAll("[data-k]").forEach(inp=> inp.onchange=()=>{
+    const i=+inp.dataset.i, key=inp.dataset.k;
+    settings.kids[i][key] = key==="name"?inp.value:+inp.value;
+    if (key!=="name") renderKidsEdit();
+  });
+}
+document.getElementById("editKids").onclick = ()=>{
+  fillPrefSelect(document.getElementById("prefEdit"), settings.pref);
+  renderKidsEdit(); dlg.showModal();
+};
+document.getElementById("addKid").onclick = ()=>{
+  settings.kids.push({name:"子ども"+(settings.kids.length+1), birthYear:new Date().getFullYear(), birthMonth:1});
+  renderKidsEdit();
+};
+document.getElementById("kidsCancel").onclick = ()=>{ settings = loadSettings(); dlg.close(); };
+document.getElementById("kidsSave").onclick = ()=>{
+  settings.pref = document.getElementById("prefEdit").value;
+  saveSettings(settings);
+  fillPrefSelect(prefSel, settings.pref);
+  renderKidChips(); render(); dlg.close();
+};
+
+// ---- 初期化 ----
+function init(){
+  fillPrefSelect(prefSel, settings.pref);
+  renderKidChips();
+  const upd = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.updated) || "";
+  document.getElementById("updated").textContent = upd ? "最終更新 "+upd : "";
+  render();
+}
+init();
+
+// Service Worker（オフライン動作・ホーム画面追加用）。https か localhost でのみ有効。
+if ("serviceWorker" in navigator && location.protocol !== "file:"){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>

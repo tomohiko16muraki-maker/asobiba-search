@@ -1,0 +1,17 @@
+{
+  "name": "あそび場・イベント さがし",
+  "short_name": "あそび場",
+  "description": "子どもの年齢に合わせて遊び場・イベント・体験をさがすアプリ",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f7fb",
+  "theme_color": "#2e7d5b",
+  "lang": "ja",
+  "icons": [
+    { "src": "./assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
