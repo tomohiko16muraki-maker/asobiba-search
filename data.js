@@ -9,6 +9,7 @@ window.ASOBIBA_DATA = {
     // ================= 岐阜市内のイベント・体験（日付あり） =================
     {
       id: "gifu-kagakukan-kyoryu-0718",
+      tags: ["恐竜"],
       type: "exp",
       pref: "岐阜県",
       title: "岐阜市科学館 夏の特別展「はっけん！たいけん！恐竜ランド」",
@@ -61,6 +62,7 @@ window.ASOBIBA_DATA = {
     // ================= 近隣（各務原・多治見・羽島ほか）のイベント =================
     {
       id: "aeon-kakamigahara-kobito-0822",
+      tags: ["キャラクター"],
       type: "event",
       pref: "岐阜県",
       title: "こびとづかん 見つけた！こびと迷路アドベンチャー",
@@ -74,6 +76,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "tajimi-miffy-0801",
+      tags: ["キャラクター"],
       type: "event",
       pref: "岐阜県",
       title: "ミッフィーとこどものじかん",
@@ -151,6 +154,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "minokamo-tomushi-0718",
+      tags: ["動物"],
       type: "event",
       pref: "岐阜県",
       title: "TOMUSHIのカブクワすごいぞ!!",
@@ -171,6 +175,52 @@ window.ASOBIBA_DATA = {
       desc: "2026年 夏の親子向け体験イベントのまとめ特集。近隣の最新イベントをまとめてチェックできる。",
       ageRange: "幼児〜",
       url: "https://gifu.mediajapan.jp/newentry-familyevent-digest/"
+    },
+
+    // ================= テーマ別（乗り物・動物・恐竜） =================
+    {
+      id: "gifu-chikusan-center",
+      tags: ["動物"],
+      type: "play",
+      pref: "岐阜県",
+      title: "岐阜市畜産センター公園",
+      place: "岐阜市 椿洞",
+      desc: "牛・ポニー・木曽馬・ブタ・やぎ・羊・うさぎ・あひる・鶏とふれあえる。入場も駐車場も無料。35,000㎡の芝生広場と遊具もあり、動物を見たあと思いきり走れる。乗馬（有料）も。8:30〜18:00（4〜9月）。",
+      ageRange: "0歳〜",
+      url: "https://chikusan-center.com/"
+    },
+    {
+      id: "kakamigahara-sorahaku",
+      tags: ["乗り物"],
+      type: "play",
+      pref: "岐阜県",
+      title: "岐阜かかみがはら航空宇宙博物館（空宙博）",
+      place: "各務原市 下切町",
+      desc: "本物の飛行機・ヘリコプターを50機以上展示（実機展示数は国内最多）。ジェット機や旅客機のシミュレータ、体を使って「はやぶさ2」を操作する展示も。中学生以下は無料。",
+      ageRange: "0歳〜（4歳ごろから特に楽しめる）",
+      url: "https://www.pref.gifu.lg.jp/site/ken-shisetsu/129200.html"
+    },
+    {
+      id: "mizunami-kaseki-museum",
+      tags: ["恐竜"],
+      type: "play",
+      pref: "岐阜県",
+      title: "瑞浪市化石博物館（化石発掘体験）",
+      place: "瑞浪市",
+      desc: "恐竜の骨格標本が子どもに人気。受付をすれば追加料金なしで、車で3分の土岐川河原「野外学習地」での化石発掘体験ができる。大人200円・高校生まで無料。",
+      ageRange: "幼児〜（発掘は保護者と一緒に）",
+      url: "https://www.city.mizunami.lg.jp/kankou_bunka/1004960/kaseki_museum/index.html"
+    },
+    {
+      id: "nagaragawa-tetsudo",
+      tags: ["乗り物"],
+      type: "play",
+      pref: "岐阜県",
+      title: "長良川鉄道（観光列車「ながら」）",
+      place: "美濃加茂市〜郡上市（美濃太田駅 発）",
+      desc: "長良川沿いをのんびり走るローカル鉄道。観光列車「ながら」やイベント列車も運行。電車好きの子に。普通列車なら気軽に短区間だけ乗るのもおすすめ。",
+      ageRange: "0歳〜",
+      url: "https://www.kankou-gifu.jp/spot/detail_1174.html"
     },
 
     // ================= 岐阜市内の施設（無料中心・通年） =================
@@ -338,6 +388,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-kankyorakuen",
+      tags: ["動物"],
       type: "play",
       pref: "岐阜県",
       title: "河川環境楽園（オアシスパーク）",

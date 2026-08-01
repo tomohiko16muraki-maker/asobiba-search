@@ -78,6 +78,9 @@
   .t-play{background:#e4f3ec;color:#2e7d5b}
   .t-event{background:#fdeede;color:#d9772e}
   .t-exp{background:#e7edfb;color:#3a63c4}
+  .t-theme{background:#f3ecfb;color:#7141b1;margin-left:5px}
+  .filters.themes{margin:-6px 0 14px}
+  .filters.themes .chip{font-size:12px}
   .card h3{margin:2px 0 4px;font-size:16px}
   .card .where{font-size:12.5px;color:var(--sub)}
   .localbadge{display:inline-block;background:var(--brand-soft);color:var(--brand);
@@ -165,6 +168,14 @@
     <span class="chip" data-f="play">🏞 遊び場</span>
     <span class="chip" data-f="event">🎪 イベント</span>
     <span class="chip" data-f="exp">🎨 体験</span>
+  </div>
+
+  <div class="filters themes" id="themes">
+    <span class="chip on" data-t="all">テーマ指定なし</span>
+    <span class="chip" data-t="乗り物">🚃 乗り物</span>
+    <span class="chip" data-t="キャラクター">🎀 キャラクター</span>
+    <span class="chip" data-t="動物">🐾 動物</span>
+    <span class="chip" data-t="恐竜">🦕 恐竜</span>
   </div>
 
   <div class="meta" id="meta"></div>
@@ -276,7 +287,10 @@ function ageLabel(kid){
 
 // ---- 描画 ----
 let curFilter = "all";
+let curTheme = "all";
 let curView = localStorage.getItem(LS_VIEW) || "list";
+
+const THEMES = { "乗り物":"🚃", "キャラクター":"🎀", "動物":"🐾", "恐竜":"🦕" };
 
 function fillPrefSelect(el, val){
   el.innerHTML = PREFS.map(p=>`<option${p===val?" selected":""}>${p}</option>`).join("");
@@ -378,7 +392,16 @@ function visibleItems(){
   const data = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.items) || [];
   let items = data.filter(it => !it.pref || it.pref === settings.pref);
   if (curFilter !== "all") items = items.filter(it => (it.type||"play") === curFilter);
+  if (curTheme !== "all") items = items.filter(it => (it.tags||[]).includes(curTheme));
   return items;
+}
+
+// テーマタグの小さなチップ
+function themeChips(it){
+  return (it.tags||[])
+    .filter(t => THEMES[t])
+    .map(t => `<span class="tag t-theme">${THEMES[t]} ${esc(t)}</span>`)
+    .join("");
 }
 
 function cardHTML(it){
@@ -401,7 +424,7 @@ function cardHTML(it){
   return `<div class="card ${on?'sel':''} ${st&&st.cls==='past'?'past':''}" data-id="${encodeURIComponent(id)}">
     <div class="card-top">
       <div>
-        <span class="tag ${ti.cls}">${ti.label}</span>
+        <span class="tag ${ti.cls}">${ti.label}</span>${themeChips(it)}
         <h3>${esc(it.title)}</h3>
         <div class="where">📍 ${esc(it.place||settings.pref)}${isLocal?'<span class="localbadge">🏠 市内</span>':''}</div>
       </div>
@@ -583,11 +606,18 @@ document.getElementById("addAll").onclick = ()=>{
 };
 document.getElementById("calClose").onclick = ()=> calDlg.close();
 
-// フィルタ
+// 種別フィルタ（遊び場/イベント/体験）
 document.getElementById("filters").onclick = (e)=>{
   const chip = e.target.closest(".chip"); if(!chip) return;
-  document.querySelectorAll(".chip").forEach(c=>c.classList.remove("on"));
-  chip.classList.add("on"); curFilter = chip.dataset.f; renderAll();
+  document.querySelectorAll("#filters .chip").forEach(c=>c.classList.remove("on"));
+  chip.classList.add("on"); curFilter = chip.dataset.f; selDate = null; renderAll();
+};
+
+// テーマフィルタ（乗り物/キャラクター/動物/恐竜）
+document.getElementById("themes").onclick = (e)=>{
+  const chip = e.target.closest(".chip"); if(!chip) return;
+  document.querySelectorAll("#themes .chip").forEach(c=>c.classList.remove("on"));
+  chip.classList.add("on"); curTheme = chip.dataset.t; selDate = null; renderAll();
 };
 
 // 表示切替（リスト / カレンダー）
