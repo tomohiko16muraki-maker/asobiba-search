@@ -116,6 +116,15 @@
   .hint{font-size:12.5px;color:var(--sub);margin:0 0 12px}
   .agechip{background:var(--brand-soft);color:var(--brand);border-radius:999px;
     padding:5px 11px;font-size:12.5px;font-weight:800;white-space:nowrap}
+  /* 一時メッセージ */
+  #toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);
+    bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;
+    font-size:13px;font-weight:700;padding:11px 16px;border-radius:12px;max-width:88%;
+    text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:50;
+    box-shadow:0 6px 20px rgba(0,0,0,.25)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast.err{background:#c0392b}
+  button:disabled{opacity:.6}
   .calitem{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;
     padding:11px 12px;margin-bottom:8px;text-decoration:none;color:var(--ink)}
   .calitem .ci-t{font-size:14px;font-weight:700}
@@ -185,6 +194,8 @@
 <dialog id="kidsDlg">
   <div class="dlg">
     <h2>👶 子どもの設定</h2>
+    <p class="hint">年齢は<b>目安</b>としてリサーチに使うだけで、条件で絞り込むことはありません。<br>
+      生まれ年・月を入れておくと、年齢は自動で更新されます。</p>
     <div class="frow">
       <label>都道府県（初期値）</label>
       <select id="prefEdit"></select>
@@ -359,7 +370,13 @@ function cardHTML(it){
   const ti = typeInfo(it.type);
   const id = itemId(it);
   const on = selected.has(id);
-  const ages = it.ageRange ? `<span class="src">対象: ${it.ageRange}</span>` : "";
+  // ageRange 側の「目安」は表示ラベルと重複するので取り除く
+  const ageTxt = (it.ageRange||"")
+    .replace(/[・、]?\s*目安/g, "")        // 「目安」の語を削除
+    .replace(/[（(]\s*[・、]\s*/g, "（")   // 「（・保護者と…」→「（保護者と…」
+    .replace(/[（(]\s*[）)]/g, "")         // 空になった括弧を削除
+    .replace(/[・、\s]+$/, "").trim();
+  const ages = ageTxt ? `<span class="src">目安: ${esc(ageTxt)}</span>` : "";
   const st = statusOf(it);
   const when = it.date
     ? `<div class="when ${st&&st.cls==='past'?'is-past':''}">🗓 ${esc(dateText(it))}` +
@@ -575,10 +592,51 @@ document.getElementById("nextM").onclick = ()=>{
 const prefSel = document.getElementById("pref");
 prefSel.onchange = ()=>{ settings.pref = prefSel.value; saveSettings(settings); selDate = null; renderAll(); };
 
-// 更新ボタン
-document.getElementById("refresh").onclick = ()=>{
-  alert("「更新」は月・金にスケジュールで自動実行されます。\n今すぐ最新を取得したい場合は、Claudeに「asobibaのリサーチ更新して」と伝えてください。");
+// 更新ボタン：公開済みの最新リサーチ結果を取り込む（キャッシュを回避）
+const refreshBtn = document.getElementById("refresh");
+refreshBtn.onclick = async ()=>{
+  const before = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.updated) || "";
+  refreshBtn.disabled = true;
+  const label = refreshBtn.textContent;
+  refreshBtn.textContent = "⏳ 取得中…";
+  try {
+    const res = await fetch("./data.js?t=" + Date.now(), { cache: "reload" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const txt = await res.text();
+    new Function(txt)();                       // window.ASOBIBA_DATA を差し替え
+    const d = window.ASOBIBA_DATA;
+    if (!d || !Array.isArray(d.items)) throw new Error("形式が不正です");
+
+    const upd = d.updated || "";
+    document.getElementById("updated").textContent = upd ? "最終更新 " + upd : "";
+    selDate = null;
+    renderAll();
+
+    toast(upd === before
+      ? `すでに最新です（${d.items.length}件・更新日 ${upd||"不明"}）`
+      : `最新の情報を取り込みました（${d.items.length}件・更新日 ${upd}）`);
+  } catch (e) {
+    toast("取得できませんでした。通信環境を確認してください。", true);
+  } finally {
+    refreshBtn.disabled = false;
+    refreshBtn.textContent = label;
+  }
 };
+
+// 画面下に一時表示するメッセージ
+let toastTimer = null;
+function toast(msg, isError){
+  let el = document.getElementById("toast");
+  if (!el){
+    el = document.createElement("div");
+    el.id = "toast";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.className = "show" + (isError ? " err" : "");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> el.className = "", 3200);
+}
 
 // ---- 子ども設定ダイアログ ----
 const dlg = document.getElementById("kidsDlg");
