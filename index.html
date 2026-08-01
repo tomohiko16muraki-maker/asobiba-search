@@ -80,6 +80,8 @@
   .t-exp{background:#e7edfb;color:#3a63c4}
   .card h3{margin:2px 0 4px;font-size:16px}
   .card .where{font-size:12.5px;color:var(--sub)}
+  .localbadge{display:inline-block;background:var(--brand-soft);color:var(--brand);
+    font-size:10.5px;font-weight:800;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:1px}
   .card .desc{font-size:13.5px;margin:8px 0}
   .card .when{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13.5px;color:var(--brand);
     font-weight:800;background:var(--brand-soft);border-radius:9px;padding:7px 10px;margin:8px 0 2px}
@@ -200,6 +202,11 @@
       <label>都道府県（初期値）</label>
       <select id="prefEdit"></select>
     </div>
+    <div class="frow">
+      <label>お住まいの市区町村</label>
+      <input type="text" id="cityEdit" placeholder="例：岐阜市">
+      <div class="src" style="margin-top:5px">この市区町村のものに「🏠 市内」が付き、リストで上に来ます。リサーチでも近場が優先されます。</div>
+    </div>
     <div id="kidsEdit"></div>
     <button class="btn ghost" id="addKid" style="width:100%;margin-bottom:14px">＋ 子どもを追加</button>
     <div class="dlg-foot">
@@ -227,6 +234,7 @@ const PREFS = ["北海道","青森県","岩手県","宮城県","秋田県","山�
 
 const DEFAULT_SETTINGS = {
   pref: "岐阜県",
+  city: "岐阜市",
   kids: [
     { name:"上の子", birthYear:2021, birthMonth:9 },
     { name:"下の子", birthYear:2025, birthMonth:8 }
@@ -341,7 +349,13 @@ function statusOf(it){
   return { cls:"soon", label:`${s.getMonth()+1}/${s.getDate()}` };
 }
 
-// 並び順：開催が近い順 → 日付なし → 終了
+// 拠点の市区町村にあるか
+function isLocalItem(it){
+  const c = (settings.city||"").trim();
+  return !!c && (it.place||"").includes(c);
+}
+
+// 並び順：開催が近い順 → 日付なし（市内優先） → 終了
 function sortForList(items){
   const today = midnight(new Date());
   const rank = it=>{
@@ -354,6 +368,7 @@ function sortForList(items){
     const ra = rank(a), rb = rank(b);
     if (ra !== rb) return ra - rb;
     if (ra === 0) return toDate(a.date) - toDate(b.date);
+    if (ra === 1) return (isLocalItem(b) ? 1 : 0) - (isLocalItem(a) ? 1 : 0);
     return 0;
   });
 }
@@ -378,6 +393,7 @@ function cardHTML(it){
     .replace(/[・、\s]+$/, "").trim();
   const ages = ageTxt ? `<span class="src">目安: ${esc(ageTxt)}</span>` : "";
   const st = statusOf(it);
+  const isLocal = isLocalItem(it);
   const when = it.date
     ? `<div class="when ${st&&st.cls==='past'?'is-past':''}">🗓 ${esc(dateText(it))}` +
       (st?`<span class="st ${st.cls}">${st.label}</span>`:"") + `</div>`
@@ -387,7 +403,7 @@ function cardHTML(it){
       <div>
         <span class="tag ${ti.cls}">${ti.label}</span>
         <h3>${esc(it.title)}</h3>
-        <div class="where">📍 ${esc(it.place||settings.pref)}</div>
+        <div class="where">📍 ${esc(it.place||settings.pref)}${isLocal?'<span class="localbadge">🏠 市内</span>':''}</div>
       </div>
     </div>
     ${when}
@@ -666,6 +682,7 @@ function renderKidsEdit(){
 }
 document.getElementById("editKids").onclick = ()=>{
   fillPrefSelect(document.getElementById("prefEdit"), settings.pref);
+  document.getElementById("cityEdit").value = settings.city || "";
   renderKidsEdit(); dlg.showModal();
 };
 document.getElementById("addKid").onclick = ()=>{
@@ -675,6 +692,7 @@ document.getElementById("addKid").onclick = ()=>{
 document.getElementById("kidsCancel").onclick = ()=>{ settings = loadSettings(); dlg.close(); };
 document.getElementById("kidsSave").onclick = ()=>{
   settings.pref = document.getElementById("prefEdit").value;
+  settings.city = document.getElementById("cityEdit").value.trim();
   saveSettings(settings);
   fillPrefSelect(prefSel, settings.pref);
   renderAll(); dlg.close();
