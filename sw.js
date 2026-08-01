@@ -1,6 +1,6 @@
 // あそび場・イベント さがし — Service Worker
 // アプリ本体はキャッシュ優先、リサーチ結果(data.js)はネットワーク優先で常に最新を取りに行く。
-const CACHE = "asobiba-v6";
+const CACHE = "asobiba-v7";
 const SHELL = [
   "./",
   "./index.html",

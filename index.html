@@ -102,6 +102,9 @@
   .checkbtn.on{background:var(--brand);color:#fff}
   .cal{font-size:12.5px;font-weight:700;color:var(--accent);text-decoration:none;
     border:1px solid var(--accent);border-radius:8px;padding:6px 10px}
+  .card-actions a.map{font-size:12.5px;font-weight:700;color:#3a63c4;text-decoration:none;
+    border:1px solid #c3d0ee;border-radius:8px;padding:6px 10px;min-height:40px;
+    display:inline-flex;align-items:center}
   .empty{text-align:center;color:var(--sub);padding:40px 10px;font-size:14px}
   .selbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);
     padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;
@@ -327,6 +330,30 @@ function gcalLink(item){
 
 function itemId(item){ return item.id || (item.title+"|"+(item.place||"")); }
 
+// place の先頭にある市区町村名を取り出す（例:「岐阜市 明徳町」→「岐阜市」）
+function cityOf(place){
+  const m = (place||"").match(/^[^\s（(]*?[市町村区]/);
+  return m ? m[0] : "";
+}
+
+// Googleマップで引く文字列。空文字ならボタンを出さない
+function mapQuery(it){
+  if (it.mapQuery) return it.mapQuery;                  // データ側で指定があれば優先
+  const p = (it.place||"").trim();
+  if (!p || /各所|全域/.test(p)) return "";             // 場所を特定できないものは対象外
+  if ((it.type||"play") === "play"){
+    // 施設は施設名(title)で引く。市名を前置して同名施設との取り違えを防ぐ
+    const c = cityOf(p);
+    return (c && !it.title.includes(c)) ? `${c} ${it.title}` : it.title;
+  }
+  return p;                                             // イベントは会場(place)で引く
+}
+
+function mapLink(it){
+  const q = mapQuery(it);
+  return q ? "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q) : "";
+}
+
 // 日付を0時基準のDateに（無効なら null）
 function toDate(s){
   if (!s) return null;
@@ -433,6 +460,7 @@ function cardHTML(it){
     <div class="desc">${esc(it.desc||"")}</div>
     <div class="card-actions">
       ${it.url?`<a href="${esc(it.url)}" target="_blank" rel="noopener">🔗 詳細を見る</a>`:""}
+      ${mapLink(it)?`<a class="map" href="${esc(mapLink(it))}" target="_blank" rel="noopener">🗺 地図</a>`:""}
       ${ages}
       <a class="cal" href="${gcalLink(it)}" target="_blank" rel="noopener">📅 単体で追加</a>
       <button class="checkbtn ${on?'on':''}" data-check="${encodeURIComponent(id)}">${on?'✓ 選択中':'選択'}</button>

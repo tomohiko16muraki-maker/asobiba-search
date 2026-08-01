@@ -9,6 +9,7 @@ window.ASOBIBA_DATA = {
     // ================= 岐阜市内のイベント・体験（日付あり） =================
     {
       id: "gifu-kagakukan-kyoryu-0718",
+      mapQuery: "岐阜市科学館",
       tags: ["恐竜"],
       type: "exp",
       pref: "岐阜県",
@@ -23,6 +24,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-nagaragawa-hanabi-0808",
+      mapQuery: "岐阜市 長良橋",
       type: "event",
       pref: "岐阜県",
       title: "第4回 ぎふ長良川花火大会",
@@ -35,6 +37,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-mokuyukan-woodprog-0801",
+      mapQuery: "ぎふ木遊館",
       type: "exp",
       pref: "岐阜県",
       title: "ぎふ木遊館 木育プログラム（こっぱーTOY・スプーン作り等）",
@@ -62,6 +65,7 @@ window.ASOBIBA_DATA = {
     // ================= 近隣（各務原・多治見・羽島ほか）のイベント =================
     {
       id: "aeon-kakamigahara-kobito-0822",
+      mapQuery: "イオンモール各務原",
       tags: ["キャラクター"],
       type: "event",
       pref: "岐阜県",
@@ -76,6 +80,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "tajimi-miffy-0801",
+      mapQuery: "多治見市 こども陶器博物館",
       tags: ["キャラクター"],
       type: "event",
       pref: "岐阜県",
@@ -90,6 +95,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "kakamigahara-hanabi-0801",
+      mapQuery: "各務原市 木曽川河畔",
       type: "event",
       pref: "岐阜県",
       title: "日本ライン夏まつり ロングラン花火",
@@ -116,6 +122,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-kodomonokuni-tougei-0809",
+      mapQuery: "岐阜県こどもの国",
       type: "exp",
       pref: "岐阜県",
       title: "陶芸体験（オリジナルのお皿づくり）",
@@ -128,6 +135,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "mizuho-dcm-diy-0808",
+      mapQuery: "DCM21瑞穂店",
       type: "exp",
       pref: "岐阜県",
       title: "DCM21瑞穂店 DIYイベント",
@@ -154,6 +162,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "minokamo-tomushi-0718",
+      mapQuery: "MEGAドン・キホーテ美濃加茂店",
       tags: ["動物"],
       type: "event",
       pref: "岐阜県",
@@ -191,6 +200,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "kakamigahara-sorahaku",
+      mapQuery: "岐阜かかみがはら航空宇宙博物館",
       tags: ["乗り物"],
       type: "play",
       pref: "岐阜県",
@@ -202,6 +212,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "mizunami-kaseki-museum",
+      mapQuery: "瑞浪市化石博物館",
       tags: ["恐竜"],
       type: "play",
       pref: "岐阜県",
@@ -213,6 +224,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "nagaragawa-tetsudo",
+      mapQuery: "長良川鉄道 美濃太田駅",
       tags: ["乗り物"],
       type: "play",
       pref: "岐阜県",
@@ -236,6 +248,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-mediacosmos",
+      mapQuery: "ぎふメディアコスモス",
       type: "play",
       pref: "岐阜県",
       title: "みんなの森 ぎふメディアコスモス（中央図書館）",
@@ -246,6 +259,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-tsunagute",
+      mapQuery: "岐阜市 ツナグテ 柳ケ瀬",
       type: "play",
       pref: "岐阜県",
       title: "ツナグテ（柳ケ瀬子育て支援施設）",
@@ -336,6 +350,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-niconico",
+      mapQuery: "岐阜市 MASA21",
       type: "play",
       pref: "岐阜県",
       title: "地域コミュニティセンター nico nico",
@@ -346,6 +361,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-yuzuriha",
+      mapQuery: "岐阜市 黒野こども園",
       type: "play",
       pref: "岐阜県",
       title: "子育て支援センター ゆずりは",
@@ -388,6 +404,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "gifu-kankyorakuen",
+      mapQuery: "河川環境楽園 オアシスパーク",
       tags: ["動物"],
       type: "play",
       pref: "岐阜県",
@@ -399,6 +416,7 @@ window.ASOBIBA_DATA = {
     },
     {
       id: "kakamigahara-library-ohanashi",
+      mapQuery: "各務原市立中央図書館",
       type: "play",
       pref: "岐阜県",
       title: "各務原市立中央図書館（おはなし会）",
