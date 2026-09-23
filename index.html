@@ -122,6 +122,10 @@
   .kidrow .rm{position:absolute;top:8px;right:10px;color:#c0392b;background:none;border:none;cursor:pointer;font-size:12px}
   .dlg-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
   .hint{font-size:12.5px;color:var(--sub);margin:0 0 12px}
+  .stale{background:#fdf1e3;border:1px solid #f0c795;color:#8a5620;border-radius:12px;
+    padding:11px 13px;font-size:12.5px;font-weight:700;line-height:1.55;margin-bottom:14px}
+  .stale.bad{background:#fdeaea;border-color:#eeb4b4;color:#9b2f2f}
+  .stale .src{font-weight:600}
   .agechip{background:var(--brand-soft);color:var(--brand);border-radius:999px;
     padding:5px 11px;font-size:12.5px;font-weight:800;white-space:nowrap}
   /* 一時メッセージ */
@@ -155,11 +159,17 @@
 
 <div class="wrap">
   <div class="bar">
-    <select id="pref"></select>
+    <select id="range" title="さがす範囲">
+      <option value="city">🏠 市内だけ</option>
+      <option value="pref">📍 県内すべて</option>
+      <option value="wide">🌏 隣県まで</option>
+    </select>
     <button class="btn ghost" id="editKids">👶 子ども設定</button>
     <button class="btn ghost" id="refresh" title="最新の情報に更新">🔄 更新</button>
     <span class="updated" id="updated"></span>
   </div>
+
+  <div id="staleBar" hidden></div>
 
   <div class="viewtabs" id="viewtabs">
     <button class="vt on" data-v="list">📋 リスト</button>
@@ -249,6 +259,7 @@ const PREFS = ["北海道","青森県","岩手県","宮城県","秋田県","山�
 const DEFAULT_SETTINGS = {
   pref: "岐阜県",
   city: "岐阜市",
+  range: "pref",      // city（市内だけ）/ pref（県内すべて）/ wide（隣県まで）
   kids: [
     { name:"上の子", birthYear:2021, birthMonth:9 },
     { name:"下の子", birthYear:2025, birthMonth:8 }
@@ -414,10 +425,17 @@ function sortForList(items){
   });
 }
 
-// 表示中の都道府県＋フィルタに合う項目
+// さがす範囲に入っているか（市内 / 県内 / 隣県まで）
+function inRange(it){
+  if (settings.range === "wide") return true;                    // 隣県まで＝全部
+  if (settings.range === "city") return isLocalItem(it);         // 拠点の市区町村のみ
+  return !it.pref || it.pref === settings.pref;                  // 県内すべて（既定）
+}
+
+// 表示中の範囲＋フィルタに合う項目
 function visibleItems(){
   const data = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.items) || [];
-  let items = data.filter(it => !it.pref || it.pref === settings.pref);
+  let items = data.filter(inRange);
   if (curFilter !== "all") items = items.filter(it => (it.type||"play") === curFilter);
   if (curTheme !== "all") items = items.filter(it => (it.tags||[]).includes(curTheme));
   return items;
@@ -662,9 +680,26 @@ document.getElementById("nextM").onclick = ()=>{
   calM++; if (calM > 11){ calM = 0; calY++; } selDate = null; renderCalendar();
 };
 
-// 都道府県切替
-const prefSel = document.getElementById("pref");
-prefSel.onchange = ()=>{ settings.pref = prefSel.value; saveSettings(settings); selDate = null; renderAll(); };
+// さがす範囲の切替
+const rangeSel = document.getElementById("range");
+rangeSel.onchange = ()=>{
+  settings.range = rangeSel.value; saveSettings(settings); selDate = null; renderAll();
+};
+
+// データが古くなっていないか知らせる（自動更新が止まっても気づけるように）
+function renderStale(){
+  const bar = document.getElementById("staleBar");
+  const upd = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.updated) || "";
+  const d = toDate(upd);
+  if (!d){ bar.hidden = true; return; }
+  const days = Math.floor((midnight(new Date()) - d) / 86400000);
+  if (days < 10){ bar.hidden = true; return; }
+  bar.hidden = false;
+  bar.className = days >= 21 ? "stale bad" : "stale";
+  bar.innerHTML = `⚠️ リサーチが <b>${days}日前</b> のままです。` +
+    `「🔄 更新」を押しても変わらない場合は、自動更新（月・金）が止まっています。` +
+    `<br><span class="src">Claudeに「あそび場のリサーチ更新して」と伝えてください。</span>`;
+}
 
 // 更新ボタン：公開済みの最新リサーチ結果を取り込む（キャッシュを回避）
 const refreshBtn = document.getElementById("refresh");
@@ -684,6 +719,7 @@ refreshBtn.onclick = async ()=>{
     const upd = d.updated || "";
     document.getElementById("updated").textContent = upd ? "最終更新 " + upd : "";
     selDate = null;
+    renderStale();
     renderAll();
 
     toast(upd === before
@@ -752,15 +788,15 @@ document.getElementById("kidsSave").onclick = ()=>{
   settings.pref = document.getElementById("prefEdit").value;
   settings.city = document.getElementById("cityEdit").value.trim();
   saveSettings(settings);
-  fillPrefSelect(prefSel, settings.pref);
   renderAll(); dlg.close();
 };
 
 // ---- 初期化 ----
 function init(){
-  fillPrefSelect(prefSel, settings.pref);
+  rangeSel.value = settings.range || "pref";
   const upd = (window.ASOBIBA_DATA && window.ASOBIBA_DATA.updated) || "";
   document.getElementById("updated").textContent = upd ? "最終更新 "+upd : "";
+  renderStale();
 
   // カレンダーの初期表示月：今月。今月に予定がなければ、次に予定がある月へ。
   const now = new Date();
